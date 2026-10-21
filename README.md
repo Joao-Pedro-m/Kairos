@@ -1,74 +1,141 @@
-# ⏳ Kairos - Academic Time Tracker
+# ⏳ Kairos - Academic & Performance Time Tracker
 
-> "Kairos is an Academic Time Tracker for students to track time allocation across different subjects and projects, providing insights into weekly consistency and monthly progress."
+> *"Kairos is an Academic Time Tracker for students to track time allocation across different subjects and projects, providing insights into weekly consistency and monthly progress."*
 
 ## 📖 Sobre o Projeto
 
-**Kairos** é uma aplicação desenvolvida para resolver um problema comum na vida de estudantes: a sensação de estudar muito, mas não saber exatamente para onde o tempo está indo.
+**Kairos** é uma aplicação web focada na gestão de tempo, alocação de esforço e análise de consistência de estudos. Diferente de um cronômetro comum, o Kairos organiza o tempo de estudo em uma hierarquia de **Programas/Vínculos** (Universidade, Vestibular/ENEM, Concursos Públicos ou Projetos Gerais) e **Disciplinas**, acompanhando metas semanais versionadas e histórico detalhado em uma arquitetura **Multi-tenant** com **Controle de Permissões (RBAC)**.
 
-Diferente de um cronômetro comum, o Kairos foca na **alocação de esforço**. O objetivo é permitir que o usuário registre o tempo dedicado a matérias específicas (ex: Direito Penal, Cálculo, História) ou projetos (ex: TCC, Trabalhos em Grupo), gerando métricas claras sobre a consistência semanal e o volume mensal de estudos.
-
-O nome *Kairos* vem do grego e representa o "momento oportuno" ou "tempo de qualidade", em contraposição a *Chronos* (apenas a passagem do tempo).
+O nome *Kairos* vem do grego e representa o "momento oportuno" ou "tempo de qualidade", em contraposição a *Chronos* (apenas a passagem sequencial do tempo).
 
 ---
 
-## 🚀 Funcionalidades
+## 🚀 Tecnologias Utilizadas
 
-### ✅ Funcionalidades Atuais (MVP)
-O sistema conta com as funcionalidades essenciais para o controle de rotina:
-
-- **Gestão de Matérias e Projetos:**
-  - Cadastro de matérias (ex: "Matemática", "Inglês").
-  - Cadastro de trabalhos específicos com prazos.
-  
-- **Cronômetro de Alocação:**
-  - Sistema de *Start/Stop* vinculado a uma matéria específica.
-  - Possibilidade de inserir registros manuais (caso o estudante esqueça de dar play).
-
-- **Dashboard de Acompanhamento:**
-  - **Visão Semanal:** Gráfico de barras mostrando horas estudadas por dia da semana atual.
-  - **Visão Mensal:** Calendário de calor (heat map) ou totais acumulados no mês.
-  - **Distribuição:** Gráfico de "pizza" mostrando a porcentagem de tempo dedicada a cada matéria (ex: 60% TCC, 40% Provas).
-
-### 🚧 Funcionalidades Previstas (Roadmap)
-Melhorias planejadas para as próximas versões:
-
-- [ ] **Sistema de Metas:** O usuário define "Estudar 10h de Inglês na semana" e o app mostra a barra de progresso.
-- [ ] **Modo Pomodoro:** Timer focado com pausas automáticas integradas ao registro de tempo.
-- [ ] **Tags de Qualidade:** Ao finalizar uma sessão, classificar o rendimento (Baixo, Médio, Alto).
-- [ ] **Exportação de Relatórios:** Gerar PDF ou CSV com o resumo do mês para controle pessoal.
-- [ ] **Comparativo de Desempenho:** Histórico comparando a semana atual com a semana anterior.
+- **Back-end:** PHP 8.x (Orientado a Objetos, padrão MVC nativo, PDO com Prepared Statements)
+- **Banco de Dados:** MySQL 8.0 (`utf8mb4`, modelagem relacional Multi-tenant e controle de permissões)
+- **Front-end:** HTML5, Vanilla JavaScript (Fetch API e `localStorage`)
+- **Estilização:** Tailwind CSS (Design responsivo)
 
 ---
 
-## 🛠 Tecnologias Utilizadas
+## 🏛 Decisões de Arquitetura (ADRs)
 
-Este projeto foi desenvolvido utilizando as seguintes tecnologias:
-
-* **Front-end:** [Preencher: ex: React Native / Flutter / ReactJS]
-* **Back-end:** [Preencher: ex: Node.js / Java Spring / Python]
-* **Banco de Dados:** [Preencher: ex: PostgreSQL / SQLite / Firebase]
-* **Outros:** [Preencher: ex: Docker, Chart.js, etc]
-
----
-
-## 📸 Layout / Telas
-
-*(Espaço reservado para colocar prints da aplicação futuramente. Gifs do funcionamento valorizam muito o repositório!)*
+- **ADR 01 — Padrão MVC Clássico:** Separação clara entre *Models* (acesso a dados e regras de negócio), *Views* (interface) e *Controllers* (fluxo e requisições).
+- **ADR 02 — PHP Puro MVC:** Roteador próprio (`core/Router.php`) e Front Controller (`public/index.php`) sem dependência de frameworks pesados.
+- **ADR 03 — Persistência do Cronômetro no Front-end:** Uso de `localStorage` com timestamp inicial para evitar perda de sessão caso a página seja recarregada, sincronizando via Fetch API (`POST /session/stop`).
+- **ADR 04 — Hierarquia de Contextos:** Disciplinas (`subjects`) vinculadas a Programas de Estudo (`study_programs`).
+- **ADR 05 — Versionamento Temporal de Metas:** Alterações de metas semanais são registradas em `subject_goal_history` com datas de vigência (`start_date` e `end_date`), preservando o histórico de semanas anteriores.
+- **ADR 06 — Isolamento Multi-Tenant & Permissões (RBAC):** Todos os dados de estudo são isolados por `user_id`, e o acesso às funcionalidades é controlado pelas tabelas `permissions` e `user_permissions`.
 
 ---
 
-## ⚙️ Como rodar o projeto
+## ✅ Funcionalidades Implementadas
 
+- **Autenticação & Multi-usuários (`/login`, `/register`):**
+  - Login seguro com `password_hash` (`BCRYPT`) e regeneração de sessão.
+  - Auto-cadastro público de estudantes com isolamento completo de dados.
+- **Gestão de Usuários e Permissões (`/users`):**
+  - Painel exclusivo para administradores (`manage_users`).
+  - Controle granular de permissões por usuário:
+    - `manage_users`: Gerenciar usuários e permissões
+    - `manage_programs`: Criar, editar, arquivar e excluir programas/vínculos
+    - `manage_subjects`: Cadastrar, editar vínculos e excluir disciplinas
+    - `manage_goals`: Definir e editar metas semanais
+    - `manual_session_log`: Registrar sessões manuais e excluir registros do histórico
+    - `use_timer`: Utilizar o cronômetro de estudos no Dashboard
+- **Programas de Estudo e Vínculos (`/programs`):**
+  - Cadastro e gerenciamento de contextos (Universidade, Vestibular/ENEM, Concurso Público, Geral) com instituição e data-alvo.
+  - Ferramenta de vínculo rápido para associar disciplinas a programas.
+- **Disciplinas e Metas Semanais (`/subjects`):**
+  - Cadastro de matérias com código/sigla, cor personalizada, vínculo a programa e meta semanal.
+  - Edição de vínculo e versionamento automático de metas semanais (ADR 05).
+- **Dashboard & Cronômetro (`/dashboard`):**
+  - Indicadores em tempo real de horas estudadas na semana, meta semanal global dinâmica e progresso percentual por disciplina.
+  - Cronômetro integrado com suporte a anotações da sessão e recuperação automática de estado via `localStorage`.
+- **Histórico Completo e Registro Manual (`/history`):**
+  - Resumo consolidado (semana, mês, total acumulado e total de sessões).
+  - Lançamento manual de sessões de estudo retroativas.
+  - Filtros por programa e por disciplina.
+  - Tabela de histórico de versionamento de metas.
+
+---
+
+## 📂 Estrutura de Diretórios
+
+```text
+Kairos/
+├── config/
+│   └── Database.php            # Conexão singleton PDO com o MySQL
+├── core/
+│   ├── Auth.php                # Sessão, autenticação e verificação de permissões (RBAC)
+│   ├── Model.php               # Classe base abstrata para os Models
+│   └── Router.php              # Roteador HTTP (GET/POST)
+├── controllers/
+│   ├── Controller.php          # Classe base de Controllers (renderização de Views)
+│   ├── AuthController.php      # Login, Logout e Registro de conta
+│   ├── DashboardController.php # Dashboard e resumo semanal
+│   ├── ProgramController.php   # CRUD de Programas de Estudo / Vínculos
+│   ├── SubjectController.php   # CRUD de Disciplinas e atualização de Metas
+│   ├── SessionController.php   # Endpoints JSON do Cronômetro (Fetch API)
+│   ├── HistoryController.php   # Histórico de sessões e lançamento manual
+│   └── UserController.php      # Administração de usuários e matriz de permissões
+├── models/
+│   ├── User.php                # Usuários
+│   ├── Permission.php          # Permissões e vínculos user_permissions
+│   ├── StudyProgram.php        # Programas de estudo
+│   ├── Subject.php             # Disciplinas
+│   ├── SubjectGoal.php         # Versionamento temporal de metas (ADR 05)
+│   └── StudySession.php        # Sessões de estudo e métricas
+├── views/
+│   ├── layout/app.php          # Layout principal com sidebar responsiva
+│   ├── auth/                   # Telas de Login e Cadastro
+│   ├── dashboard/              # Tela principal e Cronômetro
+│   ├── programs/               # Gestão de Programas e Vínculos
+│   ├── subjects/               # Gestão de Disciplinas e Metas
+│   ├── history/                # Histórico de sessões, filtros e metas
+│   ├── users/                  # Gestão de Usuários e Permissões
+│   └── errors/403.php          # Página de Acesso Restrito (403)
+├── public/
+│   ├── .htaccess               # Rewrite para Apache
+│   ├── index.php               # Front Controller e declaração de rotas
+│   └── assets/js/timer.js      # Lógica do cronômetro (localStorage + Fetch API)
+└── schema.sql                  # Script SQL completo de criação do banco e tabelas
+```
+
+---
+
+## ⚙️ Como Configurar e Rodar o Projeto
+
+### 1. Clonar o repositório
 ```bash
-# Clone este repositório
-$ git clone [https://github.com/seu-usuario/kairos.git](https://github.com/seu-usuario/kairos.git)
+git clone https://github.com/Joao-Pedro-m/Kairos.git
+cd Kairos
+```
 
-# Acesse a pasta do projeto no terminal/cmd
-$ cd kairos
+### 2. Criar o Banco de Dados MySQL
+Importe o arquivo `schema.sql` no seu servidor MySQL:
+```bash
+mysql -u root -p < schema.sql
+```
 
-# Instale as dependências
-$ [comando de instalação, ex: npm install]
+### 3. Configurar as credenciais de conexão
+Verifique ou ajuste o host, usuário e senha do seu MySQL em `config/Database.php`:
+```php
+$host = '127.0.0.1';
+$db   = 'kairos_db';
+$user = 'root';
+$pass = '12345';
+```
 
-# Execute a aplicação
-$ [comando de execução, ex: npm start]
+### 4. Iniciar o servidor
+Utilizando o servidor embutido do PHP apontando para o diretório `public/`:
+```bash
+php -S localhost:8000 -t public public/index.php
+```
+
+### 5. Acessar a aplicação
+1. Acesse `http://localhost:8000/setup` na primeira execução para garantir a criação do usuário administrador padrão com todas as permissões.
+2. Faça login em `http://localhost:8000/login` com:
+   - **E-mail:** `admin@kairos.com`
+   - **Senha:** `123456`
